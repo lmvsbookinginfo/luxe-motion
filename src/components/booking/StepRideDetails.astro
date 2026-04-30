@@ -227,6 +227,48 @@ import '~/styles/flatpickr-luxe.css';
     if (mapNotice) mapNotice.textContent = message;
   };
 
+  const CURRENT_LOCATION_FALLBACK = 'Your location';
+
+  const findAddressComponent = (components: google.maps.GeocoderAddressComponent[] | undefined, type: string) =>
+    components?.find((component) => component.types.includes(type))?.long_name ?? null;
+
+  const getReadableCurrentLocationLabel = (results: google.maps.GeocoderResult[]) => {
+    const preciseResult =
+      results.find((result) =>
+        result.types.some((type) => ['street_address', 'premise', 'subpremise', 'route', 'intersection'].includes(type))
+      ) ?? null;
+
+    if (preciseResult?.formatted_address) {
+      return preciseResult.formatted_address;
+    }
+
+    const areaResult =
+      results.find((result) =>
+        result.types.some((type) =>
+          ['neighborhood', 'sublocality', 'sublocality_level_1', 'locality', 'administrative_area_level_2'].includes(
+            type
+          )
+        )
+      ) ?? results[0];
+
+    if (!areaResult) {
+      return CURRENT_LOCATION_FALLBACK;
+    }
+
+    const locality =
+      findAddressComponent(areaResult.address_components, 'neighborhood') ||
+      findAddressComponent(areaResult.address_components, 'sublocality_level_1') ||
+      findAddressComponent(areaResult.address_components, 'sublocality') ||
+      findAddressComponent(areaResult.address_components, 'locality');
+    const region =
+      findAddressComponent(areaResult.address_components, 'administrative_area_level_1') ||
+      findAddressComponent(areaResult.address_components, 'administrative_area_level_2');
+    const country = findAddressComponent(areaResult.address_components, 'country');
+
+    const friendlyLabel = [locality, region, country].filter(Boolean).join(', ');
+    return friendlyLabel || areaResult.formatted_address || CURRENT_LOCATION_FALLBACK;
+  };
+
   const getPredictionTitle = (prediction: google.maps.places.PlacePrediction) =>
     prediction.mainText?.text || prediction.text.text;
 
@@ -591,7 +633,7 @@ import '~/styles/flatpickr-luxe.css';
 
         try {
           const geocodeResult = await geocoder!.geocode({ location: coords });
-          const address = geocodeResult.results[0]?.formatted_address ?? `${coords.lat}, ${coords.lng}`;
+          const address = getReadableCurrentLocationLabel(geocodeResult.results);
           pickupInput.value = address;
           const state = autocompleteState.get(pickupInput);
           if (state) {
@@ -603,10 +645,11 @@ import '~/styles/flatpickr-luxe.css';
           if (formType === activeType) {
             syncLocationStore(formType);
             centerMapOn(coords, 13);
+            setMapNotice('Current location selected.');
             void renderRouteForActiveType();
           }
         } catch {
-          pickupInput.value = `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`;
+          pickupInput.value = CURRENT_LOCATION_FALLBACK;
           const state = autocompleteState.get(pickupInput);
           if (state) {
             state.sessionToken = null;
@@ -617,6 +660,7 @@ import '~/styles/flatpickr-luxe.css';
           if (formType === activeType) {
             syncLocationStore(formType);
             centerMapOn(coords, 13);
+            setMapNotice('Current location selected.');
           }
         }
       },
