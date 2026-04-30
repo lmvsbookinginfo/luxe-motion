@@ -2,7 +2,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import { defineConfig } from 'astro/config';
-import cloudflare from '@astrojs/cloudflare';
+import vercel from '@astrojs/vercel';
 
 import sitemap from '@astrojs/sitemap';
 import tailwind from '@astrojs/tailwind';
@@ -27,8 +27,8 @@ export default defineConfig({
   output: 'static',
   ...(isBuildCommand
     ? {
-        adapter: cloudflare({
-          imageService: 'compile',
+        adapter: vercel({
+          imageService: false,
         }),
       }
     : {}),
