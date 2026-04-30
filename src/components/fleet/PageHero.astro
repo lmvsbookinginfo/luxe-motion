@@ -1,0 +1,250 @@
+---
+import { Image } from 'astro:assets';
+import { images } from '~/assets/images';
+---
+
+<section class="page-hero fleet-page-hero">
+  <div class="fleet-hero-bg-wrap" aria-hidden="true">
+    <Image src={images.FLEET_HERO} alt="" class="fleet-hero-bg-image" loading="eager" />
+    <div class="fleet-hero-bg-overlay"></div>
+  </div>
+  <div class="container hero-inner" data-reveal>
+    <p class="label centered">Our Premium Fleet</p>
+    <h1>A <span>Distinguished</span> Collection</h1>
+    <p class="lead fleet-hero-lead">
+      Explore the vehicles behind every Luxe Motion VIP experience, from executive sedans to spacious group transport
+      built for polished arrivals and comfortable long-haul service.
+    </p>
+  </div>
+</section>
+
+<!-- fleet style -->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+  :global(body) {
+    background: #0a0a0a;
+  }
+
+  .luxe-home {
+    --gold: #d4af37;
+    --gold-light: #f5e6a3;
+    --gold-dark: #c9a227;
+    --gold-muted: rgba(212, 175, 55, 0.12);
+    --gold-gradient: linear-gradient(135deg, #c9a227 0%, #f5e6a3 100%);
+    --black: #0a0a0a;
+    --black-light: #111;
+    --black-card: #171717;
+    --black-muted: #1e1e1e;
+    --white: #f5f2ed;
+    --white-off: #e8e4dc;
+    --gray: #7a7a7a;
+    --gray-light: #a0a0a0;
+    --gray-dark: #4a4a4a;
+    --heading: 'Cormorant Garamond', serif;
+    --body: 'Outfit', sans-serif;
+    background: var(--black);
+    color: var(--white);
+    overflow-x: hidden;
+  }
+
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  .section {
+    padding: 6rem 0;
+    background: var(--black-light);
+  }
+
+  .section-dark {
+    background: var(--black);
+  }
+
+  .grid {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .grid.four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3.5rem;
+    align-items: center;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--heading);
+    font-weight: 400;
+  }
+
+  h1 {
+    font-size: clamp(2.2rem, 7vw, 4.2rem);
+    line-height: 1.05;
+    margin: 0.8rem 0 1.2rem;
+  }
+
+  h2 {
+    font-size: clamp(1.9rem, 4.6vw, 2.8rem);
+    margin: 0.8rem 0 1rem;
+    line-height: 1.1;
+  }
+
+  h1 span,
+  h2 span {
+    color: var(--gold);
+    font-style: italic;
+  }
+
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--gold);
+    text-transform: uppercase;
+    font: 600 0.72rem/1 var(--body);
+    letter-spacing: 0.24em;
+    margin-bottom: 0.5rem;
+  }
+
+  .label::before {
+    content: '';
+    width: 2rem;
+    height: 1px;
+    background: var(--gold);
+    display: inline-block;
+  }
+
+  .centered {
+    justify-content: center;
+  }
+
+  .lead {
+    color: var(--gray-light);
+    font: 400 0.98rem/1.8 var(--body);
+    max-width: 48ch;
+  }
+
+  .page-hero {
+    position: relative;
+    padding: 120px 0 100px;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--black) 0%, #15140f 50%, var(--black) 100%);
+    border-bottom: 1px solid var(--black-muted);
+  }
+  .fleet-hero-bg-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .fleet-hero-bg-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .fleet-hero-bg-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(135deg, rgba(10, 10, 10, 0.83) 0%, rgba(16, 15, 12, 0.74) 55%, rgba(10, 10, 10, 0.9) 100%),
+      radial-gradient(circle at 82% 22%, rgba(212, 175, 55, 0.14), transparent 42%);
+  }
+
+  .fleet-page-hero::after {
+    content: 'Fleet';
+    position: absolute;
+    right: -60px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--heading);
+    font-size: clamp(7rem, 18vw, 16rem);
+    color: var(--gold);
+    opacity: 0.04;
+    font-style: italic;
+    pointer-events: none;
+  }
+
+  .hero-inner {
+    text-align: center;
+    position: relative;
+    z-index: 2;
+  }
+
+  .fleet-hero-lead {
+    margin: 0 auto;
+  }
+
+  .fleet-breadcrumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 2rem;
+    font: 500 0.75rem/1 var(--body);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  .fleet-breadcrumb a {
+    color: var(--gray-light);
+    text-decoration: none;
+  }
+
+  .fleet-breadcrumb span,
+  .fleet-breadcrumb strong {
+    color: var(--gold);
+  }
+
+  [data-reveal] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.8s ease,
+      transform 0.8s ease;
+  }
+
+  [data-reveal].in {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 1100px) {
+    .grid.four {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 900px) {
+    .split {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .page-hero {
+      padding: 96px 0 80px;
+    }
+
+    .fleet-page-hero::after {
+      right: -30px;
+      font-size: clamp(5rem, 24vw, 9rem);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .grid.four {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

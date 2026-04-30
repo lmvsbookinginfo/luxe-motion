@@ -1,0 +1,221 @@
+---
+import { ContactIcon } from '~/components/icons';
+---
+
+<form class="contact-form card" data-contact-form>
+  <div class="grid two">
+    <label>Full Name<input name="fullName" placeholder="Your full name" required /></label>
+    <label>Email Address<input name="email" type="email" placeholder="email@example.com" required /></label>
+    <label>Phone Number<input name="phoneNumber" placeholder="(206) 000-0000" required /></label>
+    <label>Subject<input name="subject" placeholder="General inquiry, booking request, feedback..." required /></label>
+  </div>
+
+  <label>
+    Your Message
+    <textarea name="message" placeholder="Tell us about your travel needs..." required></textarea>
+  </label>
+
+  <div class="contact-submit">
+    <button class="btn btn-filled full" type="submit" data-submit-button>
+      Send
+      <ContactIcon name="send" size={15} />
+    </button>
+    <p class="contact-submit-status" data-submit-status aria-live="polite"></p>
+  </div>
+</form>
+
+<script>
+  const isEmailValid = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const contactEndpoint = '/api/contact';
+
+  const forms = document.querySelectorAll('[data-contact-form]');
+
+  forms.forEach((formNode) => {
+    if (!(formNode instanceof HTMLFormElement)) return;
+    const form = formNode;
+    const statusNode = form.querySelector('[data-submit-status]');
+    const submitButton = form.querySelector('[data-submit-button]');
+    if (!statusNode || !(submitButton instanceof HTMLButtonElement)) return;
+
+    const setStatus = (message, type) => {
+      statusNode.textContent = message;
+      statusNode.setAttribute('data-status', type);
+    };
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const formData = new FormData(form);
+      const data = {
+        fullName: String(formData.get('fullName') ?? '').trim(),
+        email: String(formData.get('email') ?? '').trim(),
+        phoneNumber: String(formData.get('phoneNumber') ?? '').trim(),
+        subject: String(formData.get('subject') ?? '').trim(),
+        message: String(formData.get('message') ?? '').trim(),
+      };
+
+      if (!data.fullName || !data.email || !data.phoneNumber || !data.subject || !data.message) {
+        setStatus('Please fill all required fields before sending.', 'error');
+        return;
+      }
+
+      if (!isEmailValid(data.email)) {
+        setStatus('Please enter a valid email address.', 'error');
+        return;
+      }
+
+      try {
+        submitButton.disabled = true;
+        setStatus('Sending request...', 'sending');
+        const response = await fetch(contactEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || 'Failed to send request.');
+        }
+
+        setStatus('Request sent successfully.', 'success');
+        form.reset();
+      } catch (error) {
+        console.error('Resend send error:', error);
+        setStatus('Failed to send request. Please try again.', 'error');
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .grid {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .grid.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .card {
+    background: var(--black);
+    border: 1px solid var(--black-muted);
+    padding: 1.6rem;
+  }
+  .contact-form {
+    display: grid;
+    gap: 1rem;
+  }
+  .form,
+  .contact-form {
+    background: var(--black-card);
+  }
+  .form label,
+  .contact-form label {
+    color: var(--gray-light);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    font: 500 0.68rem/1.2 var(--body);
+    display: grid;
+    gap: 0.5rem;
+  }
+  .form input,
+  .form select,
+  .form textarea,
+  .contact-form input,
+  .contact-form select,
+  .contact-form textarea {
+    width: 100%;
+    background: var(--black);
+    border: 1px solid var(--black-muted);
+    color: var(--white);
+    padding: 0.82rem 1rem;
+    font: 400 0.88rem/1.4 var(--body);
+    outline: none;
+    transition: border-color 0.2s ease;
+  }
+  .form input:focus,
+  .form select:focus,
+  .form textarea:focus,
+  .contact-form input:focus,
+  .contact-form select:focus,
+  .contact-form textarea:focus {
+    border-color: var(--gold);
+  }
+  .form textarea,
+  .contact-form textarea {
+    min-height: 5.5rem;
+    resize: vertical;
+    margin-top: 0;
+  }
+  .contact-submit {
+    margin-top: 0.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem 1rem;
+    align-items: center;
+  }
+  .btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    border: 1px solid transparent;
+    font: 600 0.76rem/1 var(--body);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    padding: 0.86rem 1.65rem;
+    transition: 0.3s ease;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn.full {
+    width: 100%;
+  }
+  .btn-filled {
+    background: var(--gold-gradient);
+    color: var(--black);
+  }
+  .contact-form .btn.btn-filled,
+  .contact-form .btn.btn-filled:visited,
+  .contact-form .btn.btn-filled:hover,
+  .contact-form .btn.btn-filled:active {
+    color: var(--black);
+  }
+  .contact-form .btn.btn-filled :global(svg) {
+    color: var(--black);
+  }
+  .btn-filled:hover {
+    background: linear-gradient(135deg, #c9a227 0%, #f5e6a3 100%);
+    box-shadow: 0 0 30px rgba(127, 29, 29, 0.24);
+  }
+  .contact-submit-status {
+    margin: 0;
+    min-height: 1.2em;
+    font: 500 0.78rem/1.4 var(--body);
+    text-align: center;
+    color: var(--gray);
+  }
+  .contact-submit-status[data-status='sending'] {
+    color: var(--gray-light);
+  }
+  .contact-submit-status[data-status='success'] {
+    color: var(--gold);
+  }
+  .contact-submit-status[data-status='error'] {
+    color: #ef4444;
+  }
+  .contact-submit .btn:disabled {
+    opacity: 0.75;
+    cursor: not-allowed;
+    filter: saturate(0.75);
+  }
+
+  @media (max-width: 720px) {
+    .grid.two {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

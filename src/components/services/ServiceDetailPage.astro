@@ -1,0 +1,349 @@
+---
+import ContactFormCard from '~/components/common/ContactFormCard.astro';
+import Footer from '~/components/home/Footer.astro';
+import Navbar from '~/components/home/Navbar.astro';
+import RightDrawer from '~/components/home/RightDrawer.astro';
+import ScrollToTop from '~/components/home/ScrollToTop.astro';
+import TopBar from '~/components/home/TopBar.astro';
+import type { ServiceDetail } from '~/data/service-details';
+
+interface Props {
+  service: ServiceDetail;
+}
+
+const { service } = Astro.props;
+---
+
+<div class="luxe-home luxe-service-detail">
+  <TopBar />
+  <Navbar />
+  <RightDrawer />
+
+  <section class="page-hero service-page-hero">
+    <div class="container hero-inner">
+      <p class="label centered">Premium Service</p>
+      <h1>{service.title}</h1>
+      <p class="lead service-hero-lead">{service.summary}</p>
+    </div>
+  </section>
+
+  <section class="section section-dark">
+    <div class="container split">
+      <article class="card" data-reveal>
+        <p class="label">Overview</p>
+        <h2>{service.label}</h2>
+        <p class="lead">{service.overview}</p>
+      </article>
+      <article class="card" data-reveal>
+        <p class="label">What's Included</p>
+        <ul class="points">
+          {service.benefits.map((benefit) => <li>{benefit}</li>)}
+        </ul>
+        <p class="label section-label">Perfect For</p>
+        <ul class="points muted">
+          {service.perfectFor.map((item) => <li>{item}</li>)}
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container contact-wrap">
+      <div class="contact-copy" data-reveal>
+        <p class="label">Contact Us</p>
+        <h2>Book {service.label} Service</h2>
+        <p class="lead">
+          Tell us your travel plan and we will confirm vehicle options, timing, and pricing quickly. For fastest
+          response, submit the form and our team will follow up right away.
+        </p>
+      </div>
+      <div data-reveal>
+        <ContactFormCard />
+      </div>
+    </div>
+  </section>
+
+  <Footer />
+  <ScrollToTop />
+</div>
+
+<script>
+  const state = window as Window &
+    typeof globalThis & {
+      __luxeServiceDetailCleanup?: () => void;
+      __luxeServiceDetailAfterSwap?: () => void;
+    };
+
+  const initPage = () => {
+    const root = document.querySelector('.luxe-service-detail');
+    if (!root) return () => {};
+
+    const nav = root.querySelector('#luxe-nav');
+    const drawerOpen = root.querySelector('#drawer-open');
+    const drawerClose = root.querySelector('#drawer-close');
+    const drawer = root.querySelector('#drawer');
+    const overlay = root.querySelector('#drawer-overlay');
+    const scrollBtn = root.querySelector('#scroll-top');
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    const setDrawer = (open) => {
+      drawer?.classList.toggle('open', open);
+      overlay?.classList.toggle('open', open);
+      drawer?.setAttribute('aria-hidden', open ? 'false' : 'true');
+      document.body.style.overflow = open ? 'hidden' : '';
+    };
+
+    const onScroll = () => {
+      nav?.classList.toggle('scrolled', window.scrollY > 60);
+      scrollBtn?.classList.toggle('visible', window.scrollY > window.innerHeight * 0.9);
+    };
+
+    drawerOpen?.addEventListener('click', () => setDrawer(true), { signal });
+    drawerClose?.addEventListener('click', () => setDrawer(false), { signal });
+    overlay?.addEventListener('click', () => setDrawer(false), { signal });
+    window.addEventListener('scroll', onScroll, { signal });
+    scrollBtn?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }), { signal });
+
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add('in');
+        });
+      },
+      { threshold: 0.15 }
+    );
+
+    root.querySelectorAll('[data-reveal]').forEach((el) => revealObserver.observe(el));
+    onScroll();
+
+    return () => {
+      controller.abort();
+      revealObserver.disconnect();
+    };
+  };
+
+  state.__luxeServiceDetailCleanup?.();
+  state.__luxeServiceDetailCleanup = initPage();
+
+  if (state.__luxeServiceDetailAfterSwap) {
+    document.removeEventListener('astro:after-swap', state.__luxeServiceDetailAfterSwap);
+  }
+
+  state.__luxeServiceDetailAfterSwap = () => {
+    state.__luxeServiceDetailCleanup?.();
+    state.__luxeServiceDetailCleanup = initPage();
+  };
+
+  document.addEventListener('astro:after-swap', state.__luxeServiceDetailAfterSwap);
+</script>
+
+<style>
+  :global(body) {
+    background: #0a0a0a;
+  }
+
+  .luxe-home {
+    --gold: #d4af37;
+    --gold-light: #f5e6a3;
+    --gold-gradient: linear-gradient(135deg, #c9a227 0%, #f5e6a3 100%);
+    --black: #0a0a0a;
+    --black-light: #111;
+    --black-card: #171717;
+    --black-muted: #1e1e1e;
+    --white: #f5f2ed;
+    --gray: #7a7a7a;
+    --gray-light: #a0a0a0;
+    --heading: 'Cormorant Garamond', serif;
+    --body: 'Outfit', sans-serif;
+    background: var(--black);
+    color: var(--white);
+    overflow-x: hidden;
+  }
+
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  .page-hero {
+    position: relative;
+    padding: 120px 0 100px;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--black) 0%, #15140f 50%, var(--black) 100%);
+    border-bottom: 1px solid var(--black-muted);
+  }
+
+  .section {
+    padding: 6rem 0;
+    background: var(--black-light);
+  }
+
+  .section-dark {
+    background: var(--black);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--heading);
+    font-weight: 400;
+    margin: 0.8rem 0 1rem;
+    line-height: 1.1;
+  }
+
+  h1 {
+    font-size: clamp(2.2rem, 7vw, 3.8rem);
+  }
+
+  h2 {
+    font-size: clamp(1.9rem, 4.6vw, 2.8rem);
+  }
+
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--gold);
+    text-transform: uppercase;
+    font: 600 0.72rem/1 var(--body);
+    letter-spacing: 0.24em;
+    margin-bottom: 0.5rem;
+  }
+
+  .label::before {
+    content: '';
+    width: 2rem;
+    height: 1px;
+    background: var(--gold);
+    display: inline-block;
+  }
+
+  .centered {
+    justify-content: center;
+  }
+
+  .lead {
+    color: var(--gray-light);
+    font: 400 0.98rem/1.8 var(--body);
+    max-width: 58ch;
+  }
+
+  .card {
+    background: var(--black-card);
+    border: 1px solid var(--black-muted);
+    padding: 1.6rem;
+  }
+
+  .service-page-hero::after {
+    content: 'Service';
+    position: absolute;
+    left: -40px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--heading);
+    font-size: clamp(7rem, 18vw, 15rem);
+    color: var(--gold);
+    opacity: 0.04;
+    font-style: italic;
+    pointer-events: none;
+  }
+
+  .hero-inner {
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .service-hero-lead {
+    margin: 0 auto;
+  }
+
+  .service-breadcrumb {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 2rem;
+    font: 500 0.75rem/1 var(--body);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  .service-breadcrumb a {
+    color: var(--gray-light);
+    text-decoration: none;
+  }
+
+  .service-breadcrumb strong,
+  .service-breadcrumb span {
+    color: var(--gold);
+  }
+
+  .points {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .points li {
+    border-left: 2px solid color-mix(in srgb, var(--gold) 42%, transparent);
+    padding-left: 0.8rem;
+    color: var(--white);
+    font: 500 0.9rem/1.5 var(--body);
+  }
+
+  .points.muted li {
+    color: var(--gray-light);
+  }
+
+  .section-label {
+    margin-top: 1.8rem;
+  }
+
+  .contact-wrap {
+    display: grid;
+    grid-template-columns: minmax(300px, 1fr) minmax(0, 1.3fr);
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .contact-copy h2 {
+    margin-bottom: 1rem;
+  }
+
+  [data-reveal] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.8s ease,
+      transform 0.8s ease;
+  }
+
+  [data-reveal].in {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 1024px) {
+    .contact-wrap,
+    .split {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .service-page-hero::after {
+      left: -20px;
+    }
+  }
+</style>

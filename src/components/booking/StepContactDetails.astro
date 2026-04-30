@@ -1,0 +1,181 @@
+<section class="step-panel" data-panel="3">
+  <div class="form-card">
+    <div class="form-card-title">Contact Details</div>
+    <p class="form-card-sub">We'll use this to confirm your booking and send the driver details.</p>
+
+    <form id="contact-form" novalidate>
+      <div class="row">
+        <div class="field">
+          <label>First Name</label><input type="text" name="firstName" required autocomplete="given-name" />
+        </div>
+        <div class="field">
+          <label>Last Name</label><input type="text" name="lastName" required autocomplete="family-name" />
+        </div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Email</label><input type="email" name="email" required autocomplete="email" /></div>
+        <div class="field"><label>Phone</label><input type="tel" name="phone" required autocomplete="tel" /></div>
+      </div>
+      <div class="field"><label>Notes</label><textarea name="notes" rows="3" maxlength="500"></textarea></div>
+
+      <div class="error-banner" id="contact-error" hidden></div>
+
+      <div class="step-actions-row">
+        <button type="button" class="btn-back" id="step3-back">← Choose Vehicle</button>
+        <button type="submit" class="btn-next" id="step3-submit">
+          <span class="btn-label">Confirm Booking →</span>
+          <span class="btn-spinner" hidden>Submitting…</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  import { goToStep, rideDetails, selectedVehicle, contactDetails, bookingRef } from './bookingStore';
+  import { contactSchema, bookingPayloadSchema } from './bookingSchema';
+
+  const form = document.getElementById('contact-form') as HTMLFormElement | null;
+  const error = document.getElementById('contact-error');
+  const submitButton = document.getElementById('step3-submit') as HTMLButtonElement | null;
+  const label = submitButton?.querySelector<HTMLElement>('.btn-label') ?? null;
+  const spinner = submitButton?.querySelector<HTMLElement>('.btn-spinner') ?? null;
+
+  document.getElementById('step3-back')?.addEventListener('click', () => goToStep(2));
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (error) error.hidden = true;
+
+    const data = new FormData(form);
+    const raw: Record<string, FormDataEntryValue> = {};
+    data.forEach((value, key) => {
+      raw[key] = value;
+    });
+
+    const parsedContact = contactSchema.safeParse(raw);
+    if (!parsedContact.success) {
+      if (error) {
+        error.textContent = parsedContact.error.issues[0]?.message ?? 'Invalid contact details.';
+        error.hidden = false;
+      }
+      return;
+    }
+
+    const ride = rideDetails.get();
+    const vehicle = selectedVehicle.get();
+    if (!vehicle) {
+      if (error) {
+        error.textContent = 'No vehicle selected.';
+        error.hidden = false;
+      }
+      return;
+    }
+
+    const payload = { ride, vehicle, contact: parsedContact.data };
+    const parsed = bookingPayloadSchema.safeParse(payload);
+    if (!parsed.success) {
+      if (error) {
+        error.textContent = 'Invalid booking. Please restart.';
+        error.hidden = false;
+      }
+      return;
+    }
+
+    if (submitButton) submitButton.disabled = true;
+    if (label) label.hidden = true;
+    if (spinner) spinner.hidden = false;
+
+    try {
+      const response = await fetch('/api/booking-confirmation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(parsed.data),
+      });
+
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !json.success || !json.bookingRef) {
+        throw new Error(json.message || 'Failed to send booking confirmation.');
+      }
+
+      Object.entries(parsedContact.data).forEach(([key, value]) => contactDetails.setKey(key as never, value as never));
+      bookingRef.set(json.bookingRef);
+      goToStep(4);
+    } catch (exception) {
+      if (error) {
+        error.textContent = `Booking failed: ${exception instanceof Error ? exception.message : 'try again.'}`;
+        error.hidden = false;
+      }
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+      if (label) label.hidden = false;
+      if (spinner) spinner.hidden = true;
+    }
+  });
+</script>
+
+<style>
+  .step-panel {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .form-card {
+    background: var(--dark);
+    border: 1px solid var(--border);
+    padding: 32px;
+  }
+  .form-card-title {
+    font-family: var(--font-display);
+    font-size: 24px;
+  }
+  .form-card-sub {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 6px 0 20px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .field input,
+  .field textarea {
+    background: var(--black);
+    border: 1px solid var(--border);
+    color: var(--white);
+    padding: 12px 14px;
+  }
+  .error-banner {
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: rgba(220, 60, 60, 0.1);
+    border: 1px solid rgba(220, 60, 60, 0.3);
+    color: #e06767;
+  }
+  .step-actions-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+  }
+  .btn-back {
+    background: transparent;
+    color: var(--light);
+    border: 1px solid var(--border);
+    padding: 11px 22px;
+  }
+  .btn-next {
+    background: var(--gold);
+    color: var(--black);
+    border: 0;
+    padding: 13px 28px;
+    min-width: 180px;
+    font-weight: 700;
+  }
+</style>

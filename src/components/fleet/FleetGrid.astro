@@ -1,0 +1,266 @@
+---
+import FleetCard from '~/components/fleet/FleetCard.astro';
+import { fleet } from '~/data/fleet';
+
+interface Props {
+  sectionId?: string;
+}
+
+const { sectionId = 'fleet' } = Astro.props;
+---
+
+<section id={sectionId} class="section fleet-section">
+  <div class="fleet-container">
+    <!-- <div class="section-header center" data-reveal>
+      <p class="label centered">Our Premium Fleet</p>
+      <h2>A <span>Distinguished</span> Collection</h2>
+    </div> -->
+
+    <div class="fleet-grid fleet-grid-top">
+      {fleet.slice(0, 3).map((item) => <FleetCard item={item} />)}
+    </div>
+    <div class="fleet-grid fleet-grid-bottom">
+      <div class="fleet-grid-spacer" aria-hidden="true"></div>
+      {fleet.slice(3).map((item) => <FleetCard item={item} />)}
+      <div class="fleet-grid-spacer" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<!-- fleet style -->
+<style>
+  .section-header.center {
+    text-align: center;
+    margin-bottom: 3.5rem;
+  }
+  h2 {
+    font-size: clamp(1.9rem, 4.6vw, 2.8rem);
+    margin: 0.8rem 0 1rem;
+    line-height: 1.1;
+  }
+  .section-header h2,
+  h1,
+  h2,
+  h3 {
+    font-family: var(--heading);
+    font-weight: 400;
+  }
+  h1 span,
+  h2 span {
+    color: var(--gold);
+    font-style: italic;
+  }
+  .fleet-section {
+    padding: 4rem 0 7rem;
+    background: var(--black-light);
+  }
+  .fleet-container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .fleet-grid {
+    display: grid;
+    gap: 1.75rem;
+    width: 100%;
+  }
+  .fleet-grid-top {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 1.75rem;
+  }
+  .fleet-grid-bottom {
+    grid-template-columns: 0.5fr repeat(2, minmax(0, 1fr)) 0.5fr;
+  }
+  .fleet-grid-spacer {
+    min-height: 1px;
+  }
+
+  .fleet-card {
+    background: var(--black-card);
+    border: 1px solid var(--black-muted);
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+  .fleet-card:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--gold) 35%, transparent);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  }
+
+  .fleet-media {
+    position: relative;
+  }
+  .fleet-image {
+    width: 100%;
+    height: 210px;
+    object-fit: cover;
+    display: block;
+  }
+  .fleet-badge {
+    position: absolute;
+    top: 0.75rem;
+    font: 600 0.6rem/1 var(--body);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+    background: rgba(10, 10, 10, 0.75);
+    padding: 0.4rem 0.5rem;
+  }
+  .fleet-badge-left {
+    left: 0.75rem;
+  }
+  .fleet-badge-right {
+    right: 0.75rem;
+  }
+
+  .fleet-body {
+    padding: 1.2rem;
+    display: grid;
+    gap: 0.85rem;
+  }
+  .fleet-body h3 {
+    margin: 0;
+    font: 500 1.35rem/1.15 var(--heading);
+    color: var(--white);
+  }
+  .fleet-tagline {
+    margin: 0;
+    color: var(--gray-light);
+    font: 400 0.86rem/1.55 var(--body);
+  }
+
+  .fleet-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .fleet-stat {
+    display: flex;
+    gap: 0.55rem;
+    align-items: center;
+    background: var(--black);
+    border: 1px solid var(--black-muted);
+    padding: 0.55rem 0.6rem;
+  }
+  .fleet-stat-icon {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    color: var(--gold);
+  }
+  .fleet-stat-label {
+    display: block;
+    color: var(--gray);
+    font: 500 0.62rem/1 var(--body);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.2rem;
+  }
+  .fleet-stat strong {
+    color: var(--white);
+    font: 600 0.8rem/1 var(--body);
+  }
+
+  .fleet-amenities-label {
+    margin: 0 0 0.45rem;
+    color: var(--gold);
+    font: 600 0.62rem/1 var(--body);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  .fleet-features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .fleet-feature {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--gray-light);
+    font: 400 0.72rem/1.35 var(--body);
+  }
+  .fleet-feature :global(svg) {
+    color: var(--gold);
+    flex-shrink: 0;
+  }
+
+  .fleet-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  .fleet-phone,
+  .fleet-reserve {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    text-decoration: none;
+    font: 600 0.66rem/1 var(--body);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    border: 1px solid var(--black-muted);
+    padding: 0.74rem 0.55rem;
+    transition: all 0.2s ease;
+  }
+  .fleet-phone {
+    color: var(--white);
+    background: var(--black);
+  }
+  .fleet-phone:hover {
+    color: var(--gold);
+    border-color: color-mix(in srgb, var(--gold) 35%, transparent);
+  }
+  .fleet-reserve {
+    color: var(--black);
+    background: var(--gold-gradient);
+    border-color: transparent;
+  }
+  .fleet-reserve:hover {
+    filter: brightness(1.05);
+  }
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--gold);
+    text-transform: uppercase;
+    font: 600 0.72rem/1 var(--body);
+    letter-spacing: 0.24em;
+    margin-bottom: 0.5rem;
+  }
+  .label::before {
+    content: '';
+    width: 2rem;
+    height: 1px;
+    background: var(--gold);
+    display: inline-block;
+  }
+
+  @media (max-width: 1100px) {
+    .fleet-grid-top,
+    .fleet-grid-bottom {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fleet-grid-spacer {
+      display: none;
+    }
+  }
+  @media (max-width: 720px) {
+    .fleet-grid-top,
+    .fleet-grid-bottom {
+      grid-template-columns: 1fr;
+    }
+    .fleet-features,
+    .fleet-stats,
+    .fleet-actions {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

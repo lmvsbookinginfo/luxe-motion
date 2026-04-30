@@ -1,0 +1,13 @@
+---
+import AppIcon from '~/components/icons/AppIcon.astro';
+
+interface Props {
+  name: 'phone' | 'mail' | 'mapPin' | 'clock' | 'shield' | 'arrowRight' | 'send';
+  size?: number;
+  class?: string;
+}
+
+const { name, size = 20, class: className } = Astro.props;
+---
+
+<AppIcon name={name} size={size} class={className} />

@@ -1,0 +1,958 @@
+---
+import { flatRoutes } from '~/data/fleet';
+import '~/styles/flatpickr-luxe.css';
+---
+
+<section class="step-panel" data-panel="1">
+  <!-- <div class="tabs" role="tablist"> -->
+  <!-- <button class="tab active" data-tab="distance" role="tab">Distance</button> -->
+  <!-- <button class="tab" data-tab="hourly" role="tab">Hourly</button> -->
+  <!-- <button class="tab" data-tab="flat_rate" role="tab">Flat Rate</button> -->
+  <!-- </div> -->
+
+  <div class="form-card">
+    <div class="form-card-title">Ride Details</div>
+    <div class="ride-layout">
+      <div class="ride-form-side">
+        <form class="ride-form" data-form="distance" novalidate>
+          <div class="row">
+            <div class="field"><label>Pickup Date</label><input type="date" name="pickupDate" required /></div>
+            <div class="field"><label>Pickup Time</label><input type="time" name="pickupTime" required /></div>
+          </div>
+          <div class="field">
+            <label class="field-label-inline">
+              <span>Pickup Location</span>
+              <button type="button" class="field-mini-btn" data-use-location="distance">Use my location</button>
+            </label>
+            <input type="text" name="pickupLocation" data-location-input="pickup" required />
+            <div class="location-suggestions" data-location-suggestions="pickup" hidden></div>
+          </div>
+          <div class="field">
+            <label>Drop-off Location</label><input
+              type="text"
+              name="dropoffLocation"
+              data-location-input="dropoff"
+              required
+            />
+            <div class="location-suggestions" data-location-suggestions="dropoff" hidden></div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>Transfer Type</label>
+              <select name="transferType" required>
+                <option value="one_way">One Way</option>
+                <option value="round_trip">Round Trip</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Passengers</label><input type="number" name="persons" min="1" value="1" required />
+            </div>
+            <div class="field">
+              <label>Children</label><input type="number" name="children" min="0" value="0" required />
+            </div>
+          </div>
+          <div class="error-banner" hidden></div>
+        </form>
+
+        <form class="ride-form" data-form="hourly" hidden novalidate>
+          <div class="row">
+            <div class="field"><label>Pickup Date</label><input type="date" name="pickupDate" required /></div>
+            <div class="field"><label>Pickup Time</label><input type="time" name="pickupTime" required /></div>
+          </div>
+          <div class="field">
+            <label class="field-label-inline">
+              <span>Pickup Location</span>
+              <button type="button" class="field-mini-btn" data-use-location="hourly">Use my location</button>
+            </label>
+            <input type="text" name="pickupLocation" data-location-input="pickup" required />
+            <div class="location-suggestions" data-location-suggestions="pickup" hidden></div>
+          </div>
+          <div class="field">
+            <label>Duration (hours)</label>
+            <select name="duration" required>
+              {
+                Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
+                  <option value={h}>
+                    {h} hour{h > 1 ? 's' : ''}
+                  </option>
+                ))
+              }
+            </select>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label>Passengers</label><input type="number" name="persons" min="1" value="1" required />
+            </div>
+            <div class="field">
+              <label>Children</label><input type="number" name="children" min="0" value="0" required />
+            </div>
+          </div>
+          <div class="field">
+            <label>Drop-off Location (optional)</label><input
+              type="text"
+              name="dropoffLocation"
+              data-location-input="dropoff"
+            />
+            <div class="location-suggestions" data-location-suggestions="dropoff" hidden></div>
+          </div>
+          <div class="error-banner" hidden></div>
+        </form>
+
+        <form class="ride-form" data-form="flat_rate" hidden novalidate>
+          <div class="row">
+            <div class="field"><label>Pickup Date</label><input type="date" name="pickupDate" required /></div>
+            <div class="field"><label>Pickup Time</label><input type="time" name="pickupTime" required /></div>
+          </div>
+          <div class="field">
+            <label>Route</label>
+            <select name="route" required>
+              <option value="">Select a route</option>
+              {flatRoutes.map((route) => <option value={route}>{route}</option>)}
+            </select>
+          </div>
+          <div class="field">
+            <label>Transfer Type</label>
+            <select name="transferType" required>
+              <option value="one_way">One Way</option>
+              <option value="round_trip">Round Trip</option>
+            </select>
+          </div>
+          <div class="error-banner" hidden></div>
+        </form>
+      </div>
+
+      <aside class="ride-map-side">
+        <div class="ride-map" data-booking-map></div>
+        <div class="ride-map-notice" data-map-notice>Set pickup and drop-off locations to preview your route.</div>
+        <div class="ride-map-stats">
+          <div>
+            <p>Total Distance</p>
+            <strong data-map-distance>—</strong>
+          </div>
+          <div>
+            <p>Total Time</p>
+            <strong data-map-duration>—</strong>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="step-actions"><button class="btn-next" id="step1-next">Choose a Vehicle →</button></div>
+  </div>
+</section>
+
+<script>
+  import { goToStep, rideDetails } from './bookingStore';
+  import { rideDetailsSchema } from './bookingSchema';
+  import type { ServiceType } from './bookingStore';
+  import { loadGoogleMaps } from '../map/useGoogleMap';
+  import { enhanceDateTimeFields } from '~/utils/flatpickr';
+
+  const tabs = document.querySelectorAll<HTMLButtonElement>('[data-panel="1"] .tab');
+  const forms = document.querySelectorAll<HTMLFormElement>('[data-panel="1"] .ride-form');
+  let activeType: ServiceType = 'distance';
+
+  const sharedKeys = ['pickupDate', 'pickupTime', 'pickupLocation'];
+
+  type Coordinates = {
+    lat: number;
+    lng: number;
+  };
+
+  type PlaceState = {
+    address: string;
+    location: Coordinates;
+  };
+
+  type FormPlaceState = {
+    pickup: PlaceState | null;
+    dropoff: PlaceState | null;
+  };
+
+  type InputAutocompleteState = {
+    activeIndex: number;
+    container: HTMLElement;
+    debounceTimer: number | null;
+    field: 'pickup' | 'dropoff';
+    formType: ServiceType;
+    requestId: number;
+    sessionToken: google.maps.places.AutocompleteSessionToken | null;
+    suggestions: google.maps.places.PlacePrediction[];
+  };
+
+  const panel = document.querySelector<HTMLElement>('[data-panel="1"]');
+  const mapCanvas = panel?.querySelector<HTMLElement>('[data-booking-map]') ?? null;
+  const mapNotice = panel?.querySelector<HTMLElement>('[data-map-notice]') ?? null;
+  const mapDistance = panel?.querySelector<HTMLElement>('[data-map-distance]') ?? null;
+  const mapDuration = panel?.querySelector<HTMLElement>('[data-map-duration]') ?? null;
+  const locationButtons = panel?.querySelectorAll<HTMLButtonElement>('[data-use-location]') ?? [];
+
+  forms.forEach((form) => {
+    void enhanceDateTimeFields(form).catch((error) => {
+      console.error('Flatpickr init error:', error);
+    });
+  });
+
+  const placeByForm: Record<ServiceType, FormPlaceState> = {
+    distance: { pickup: null, dropoff: null },
+    hourly: { pickup: null, dropoff: null },
+    flat_rate: { pickup: null, dropoff: null },
+  };
+
+  const metricsByForm: Record<
+    ServiceType,
+    {
+      distanceText: string | null;
+      durationText: string | null;
+      distanceMeters: number | null;
+      durationSeconds: number | null;
+    }
+  > = {
+    distance: { distanceText: null, durationText: null, distanceMeters: null, durationSeconds: null },
+    hourly: { distanceText: null, durationText: null, distanceMeters: null, durationSeconds: null },
+    flat_rate: { distanceText: null, durationText: null, distanceMeters: null, durationSeconds: null },
+  };
+
+  let mapInitPromise: Promise<void> | null = null;
+  let googleApi: typeof google | null = null;
+  let bookingMap: google.maps.Map | null = null;
+  let directionsService: google.maps.DirectionsService | null = null;
+  let directionsRenderer: google.maps.DirectionsRenderer | null = null;
+  let geocoder: google.maps.Geocoder | null = null;
+  let pickupMarker: google.maps.Marker | null = null;
+  let dropoffMarker: google.maps.Marker | null = null;
+  const autocompleteState = new WeakMap<HTMLInputElement, InputAutocompleteState>();
+
+  const setMapNotice = (message: string) => {
+    if (mapNotice) mapNotice.textContent = message;
+  };
+
+  const getPredictionTitle = (prediction: google.maps.places.PlacePrediction) =>
+    prediction.mainText?.text || prediction.text.text;
+
+  const getPredictionSubtitle = (prediction: google.maps.places.PlacePrediction) =>
+    prediction.secondaryText?.text || '';
+
+  const setMapMetrics = (distance: string | null, duration: string | null) => {
+    if (mapDistance) mapDistance.textContent = distance ?? '—';
+    if (mapDuration) mapDuration.textContent = duration ?? '—';
+  };
+
+  const getFormByType = (type: ServiceType) => document.querySelector<HTMLFormElement>(`[data-form="${type}"]`);
+
+  // const getActiveForm = () => getFormByType(activeType);
+
+  const clearMarkers = () => {
+    pickupMarker?.setMap(null);
+    dropoffMarker?.setMap(null);
+    pickupMarker = null;
+    dropoffMarker = null;
+  };
+
+  const clearRoute = () => {
+    directionsRenderer?.set('directions', null);
+    clearMarkers();
+  };
+
+  const syncMetricStore = (serviceType: ServiceType) => {
+    const metrics = metricsByForm[serviceType];
+    rideDetails.setKey('distanceText', metrics.distanceText);
+    rideDetails.setKey('durationText', metrics.durationText);
+    rideDetails.setKey('distanceMeters', metrics.distanceMeters);
+    rideDetails.setKey('durationSeconds', metrics.durationSeconds);
+  };
+
+  const syncLocationStore = (serviceType: ServiceType) => {
+    const state = placeByForm[serviceType];
+    rideDetails.setKey('pickupLocation', state.pickup?.address ?? '');
+    rideDetails.setKey('dropoffLocation', state.dropoff?.address ?? null);
+    rideDetails.setKey('pickupLat', state.pickup?.location.lat ?? null);
+    rideDetails.setKey('pickupLng', state.pickup?.location.lng ?? null);
+    rideDetails.setKey('dropoffLat', state.dropoff?.location.lat ?? null);
+    rideDetails.setKey('dropoffLng', state.dropoff?.location.lng ?? null);
+  };
+
+  const centerMapOn = (location: Coordinates, zoom = 12) => {
+    if (!bookingMap) return;
+    bookingMap.setCenter(location);
+    bookingMap.setZoom(zoom);
+  };
+
+  const placeMarkers = (pickup: PlaceState, dropoff: PlaceState) => {
+    if (!bookingMap || !googleApi) return;
+    clearMarkers();
+    pickupMarker = new googleApi.maps.Marker({
+      map: bookingMap,
+      position: pickup.location,
+      title: 'Pickup',
+      label: 'A',
+    });
+    dropoffMarker = new googleApi.maps.Marker({
+      map: bookingMap,
+      position: dropoff.location,
+      title: 'Drop-off',
+      label: 'B',
+    });
+  };
+
+  const renderRouteForActiveType = async () => {
+    if (!bookingMap || !directionsService || !directionsRenderer || !googleApi) return;
+
+    if (activeType === 'flat_rate') {
+      clearRoute();
+      setMapMetrics(null, null);
+      setMapNotice('Map preview is available for Distance and Hourly services.');
+      return;
+    }
+
+    const state = placeByForm[activeType];
+    const pickup = state.pickup;
+    const dropoff = state.dropoff;
+
+    if (!pickup || !dropoff) {
+      clearRoute();
+      if (pickup) {
+        pickupMarker = new googleApi.maps.Marker({
+          map: bookingMap,
+          position: pickup.location,
+          title: 'Pickup',
+          label: 'A',
+        });
+        centerMapOn(pickup.location, 12);
+      }
+      metricsByForm[activeType] = {
+        distanceText: null,
+        durationText: null,
+        distanceMeters: null,
+        durationSeconds: null,
+      };
+      syncMetricStore(activeType);
+      setMapMetrics(null, null);
+      setMapNotice('Set pickup and drop-off locations to preview your route.');
+      return;
+    }
+
+    try {
+      const result = await directionsService.route({
+        origin: pickup.location,
+        destination: dropoff.location,
+        travelMode: googleApi.maps.TravelMode.DRIVING,
+      });
+      directionsRenderer.setDirections(result);
+      placeMarkers(pickup, dropoff);
+
+      const leg = result.routes[0]?.legs[0];
+      metricsByForm[activeType] = {
+        distanceText: leg?.distance?.text ?? null,
+        durationText: leg?.duration?.text ?? null,
+        distanceMeters: leg?.distance?.value ?? null,
+        durationSeconds: leg?.duration?.value ?? null,
+      };
+      syncMetricStore(activeType);
+      setMapMetrics(metricsByForm[activeType].distanceText, metricsByForm[activeType].durationText);
+      setMapNotice('Route updated successfully.');
+    } catch (error) {
+      console.error('Directions route error:', error);
+      clearRoute();
+      metricsByForm[activeType] = {
+        distanceText: null,
+        durationText: null,
+        distanceMeters: null,
+        durationSeconds: null,
+      };
+      syncMetricStore(activeType);
+      setMapMetrics(null, null);
+      setMapNotice('Unable to find a route for the selected locations.');
+    }
+  };
+
+  const hideSuggestions = (state: InputAutocompleteState) => {
+    state.container.hidden = true;
+    state.container.innerHTML = '';
+    state.activeIndex = -1;
+  };
+
+  const renderSuggestions = (input: HTMLInputElement, state: InputAutocompleteState) => {
+    state.container.innerHTML = '';
+
+    if (!state.suggestions.length) {
+      hideSuggestions(state);
+      return;
+    }
+
+    const list = document.createElement('div');
+    list.className = 'location-suggestions-list';
+
+    state.suggestions.forEach((prediction, index) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = `location-suggestion${index === state.activeIndex ? ' active' : ''}`;
+
+      const title = document.createElement('span');
+      title.className = 'location-suggestion-title';
+      title.textContent = getPredictionTitle(prediction);
+      option.append(title);
+
+      const subtitleText = getPredictionSubtitle(prediction);
+      if (subtitleText) {
+        const subtitle = document.createElement('span');
+        subtitle.className = 'location-suggestion-subtitle';
+        subtitle.textContent = subtitleText;
+        option.append(subtitle);
+      }
+
+      option.addEventListener('mousedown', (event) => {
+        event.preventDefault();
+        void selectSuggestion(input, state, index);
+      });
+
+      list.append(option);
+    });
+
+    state.container.append(list);
+    state.container.hidden = false;
+  };
+
+  const ensureSessionToken = (state: InputAutocompleteState) => {
+    if (!googleApi) return null;
+    if (!state.sessionToken) state.sessionToken = new googleApi.maps.places.AutocompleteSessionToken();
+    return state.sessionToken;
+  };
+
+  const clearLocationMetrics = (formType: ServiceType) => {
+    metricsByForm[formType] = {
+      distanceText: null,
+      durationText: null,
+      distanceMeters: null,
+      durationSeconds: null,
+    };
+
+    if (formType === activeType) {
+      syncMetricStore(formType);
+      setMapMetrics(null, null);
+      setMapNotice('Set pickup and drop-off locations to preview your route.');
+      void renderRouteForActiveType();
+    }
+  };
+
+  const selectSuggestion = async (input: HTMLInputElement, state: InputAutocompleteState, index: number) => {
+    const prediction = state.suggestions[index];
+    if (!prediction) return;
+
+    try {
+      const place = prediction.toPlace();
+      await place.fetchFields({ fields: ['displayName', 'formattedAddress', 'location'] });
+      const loc = place.location;
+      if (!loc) return;
+
+      const value = place.formattedAddress || place.displayName || prediction.text.text || input.value;
+      input.value = value;
+      placeByForm[state.formType][state.field] = {
+        address: value,
+        location: { lat: loc.lat(), lng: loc.lng() },
+      };
+
+      state.sessionToken = null;
+      state.suggestions = [];
+      hideSuggestions(state);
+
+      if (state.formType === activeType) {
+        syncLocationStore(state.formType);
+        setMapNotice('Calculating route...');
+        void renderRouteForActiveType();
+      }
+    } catch (error) {
+      console.error('Place selection error:', error);
+      hideSuggestions(state);
+      setMapNotice('Unable to load place details for the selected suggestion.');
+    }
+  };
+
+  const fetchSuggestions = async (input: HTMLInputElement, state: InputAutocompleteState) => {
+    if (!googleApi) return;
+
+    const rawQuery = input.value;
+    const trimmedQuery = rawQuery.trim();
+    if (trimmedQuery.length < 2) {
+      state.suggestions = [];
+      hideSuggestions(state);
+      return;
+    }
+
+    const caretOffset = input.selectionStart ?? rawQuery.length;
+    const inputOffset = Math.max(0, Math.min(caretOffset, rawQuery.length - 1));
+
+    const nextRequestId = state.requestId + 1;
+    state.requestId = nextRequestId;
+
+    try {
+      const response = await googleApi.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+        input: rawQuery,
+        inputOffset,
+        language: document.documentElement.lang || undefined,
+        origin: bookingMap?.getCenter()?.toJSON(),
+        sessionToken: ensureSessionToken(state) ?? undefined,
+      });
+
+      if (state.requestId !== nextRequestId) return;
+
+      state.suggestions = response.suggestions
+        .map((suggestion) => suggestion.placePrediction)
+        .filter((prediction): prediction is google.maps.places.PlacePrediction => Boolean(prediction));
+      state.activeIndex = state.suggestions.length ? 0 : -1;
+      renderSuggestions(input, state);
+    } catch (error) {
+      console.error('Autocomplete suggestions error:', error);
+      state.suggestions = [];
+      hideSuggestions(state);
+    }
+  };
+
+  const initAutocompleteForInput = (input: HTMLInputElement, formType: ServiceType, field: 'pickup' | 'dropoff') => {
+    const container = input.parentElement?.querySelector<HTMLElement>(`[data-location-suggestions="${field}"]`) ?? null;
+    if (!container) return;
+
+    const state: InputAutocompleteState = {
+      activeIndex: -1,
+      container,
+      debounceTimer: null,
+      field,
+      formType,
+      requestId: 0,
+      sessionToken: null,
+      suggestions: [],
+    };
+    autocompleteState.set(input, state);
+
+    input.setAttribute('autocomplete', 'off');
+
+    input.addEventListener('input', () => {
+      const hadSelectedPlace = Boolean(placeByForm[formType][field]);
+      placeByForm[formType][field] = null;
+      if (hadSelectedPlace) state.sessionToken = null;
+      hideSuggestions(state);
+      clearLocationMetrics(formType);
+
+      if (state.debounceTimer) window.clearTimeout(state.debounceTimer);
+      state.debounceTimer = window.setTimeout(() => {
+        void fetchSuggestions(input, state);
+      }, 250);
+
+      if (formType === activeType) syncLocationStore(formType);
+    });
+
+    input.addEventListener('focus', () => {
+      if (state.suggestions.length) renderSuggestions(input, state);
+    });
+
+    input.addEventListener('blur', () => {
+      window.setTimeout(() => hideSuggestions(state), 150);
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (!state.suggestions.length) return;
+
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        state.activeIndex = (state.activeIndex + 1) % state.suggestions.length;
+        renderSuggestions(input, state);
+        return;
+      }
+
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        state.activeIndex = (state.activeIndex - 1 + state.suggestions.length) % state.suggestions.length;
+        renderSuggestions(input, state);
+        return;
+      }
+
+      if (event.key === 'Enter' && state.activeIndex >= 0) {
+        event.preventDefault();
+        void selectSuggestion(input, state, state.activeIndex);
+        return;
+      }
+
+      if (event.key === 'Escape') hideSuggestions(state);
+    });
+  };
+
+  const useCurrentLocation = async (formType: ServiceType) => {
+    if (!navigator.geolocation || !geocoder) {
+      setMapNotice('Geolocation is not available in this browser.');
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const coords = { lat: position.coords.latitude, lng: position.coords.longitude };
+        const form = getFormByType(formType);
+        const pickupInput = form?.querySelector<HTMLInputElement>('input[name="pickupLocation"]');
+        if (!pickupInput) return;
+
+        try {
+          const geocodeResult = await geocoder!.geocode({ location: coords });
+          const address = geocodeResult.results[0]?.formatted_address ?? `${coords.lat}, ${coords.lng}`;
+          pickupInput.value = address;
+          const state = autocompleteState.get(pickupInput);
+          if (state) {
+            state.sessionToken = null;
+            state.suggestions = [];
+            hideSuggestions(state);
+          }
+          placeByForm[formType].pickup = { address, location: coords };
+          if (formType === activeType) {
+            syncLocationStore(formType);
+            centerMapOn(coords, 13);
+            void renderRouteForActiveType();
+          }
+        } catch {
+          pickupInput.value = `${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`;
+          const state = autocompleteState.get(pickupInput);
+          if (state) {
+            state.sessionToken = null;
+            state.suggestions = [];
+            hideSuggestions(state);
+          }
+          placeByForm[formType].pickup = { address: pickupInput.value, location: coords };
+          if (formType === activeType) {
+            syncLocationStore(formType);
+            centerMapOn(coords, 13);
+          }
+        }
+      },
+      () => {
+        setMapNotice('Location access was denied. Please enter pickup manually.');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  };
+
+  const initMap = async () => {
+    if (mapInitPromise) return mapInitPromise;
+    if (!mapCanvas) return Promise.resolve();
+
+    mapInitPromise = (async () => {
+      try {
+        googleApi = await loadGoogleMaps();
+        const googleMaps = googleApi as typeof google;
+        bookingMap = new googleMaps.maps.Map(mapCanvas, {
+          center: { lat: 47.6062, lng: -122.3321 },
+          zoom: 10,
+          mapTypeControl: true,
+          zoomControl: true,
+          fullscreenControl: true,
+          streetViewControl: false,
+          gestureHandling: 'greedy',
+        });
+        directionsService = new googleMaps.maps.DirectionsService();
+        directionsRenderer = new googleMaps.maps.DirectionsRenderer({
+          suppressMarkers: true,
+          preserveViewport: false,
+        });
+        directionsRenderer.setMap(bookingMap);
+        geocoder = new googleMaps.maps.Geocoder();
+
+        forms.forEach((form) => {
+          const formType = form.dataset.form as ServiceType;
+          if (!formType) return;
+          const pickupInput = form.querySelector<HTMLInputElement>('input[name="pickupLocation"]');
+          const dropoffInput = form.querySelector<HTMLInputElement>('input[name="dropoffLocation"]');
+          if (pickupInput) initAutocompleteForInput(pickupInput, formType, 'pickup');
+          if (dropoffInput) initAutocompleteForInput(dropoffInput, formType, 'dropoff');
+        });
+
+        locationButtons.forEach((button) => {
+          button.addEventListener('click', () => {
+            const formType = (button.dataset.useLocation as ServiceType) || 'distance';
+            void useCurrentLocation(formType);
+          });
+        });
+
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (position) => centerMapOn({ lat: position.coords.latitude, lng: position.coords.longitude }, 11),
+            () => undefined
+          );
+        }
+
+        setMapNotice('Set pickup and drop-off locations to preview your route.');
+      } catch (error) {
+        console.error('Google Maps load error:', error);
+        setMapNotice('Map failed to load. Check your Google Maps API key configuration.');
+      }
+    })();
+
+    return mapInitPromise;
+  };
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as Node | null;
+    forms.forEach((form) => {
+      form.querySelectorAll<HTMLInputElement>('[data-location-input]').forEach((input) => {
+        const state = autocompleteState.get(input);
+        if (!state) return;
+        if (target && (input.contains(target) || state.container.contains(target))) return;
+        hideSuggestions(state);
+      });
+    });
+  });
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const next = tab.dataset.tab as ServiceType;
+      if (next === activeType) return;
+
+      const currentForm = document.querySelector<HTMLFormElement>(`[data-form="${activeType}"]`);
+      const shared: Record<string, string> = {};
+      if (currentForm) {
+        sharedKeys.forEach((key) => {
+          const field = currentForm.elements.namedItem(key) as HTMLInputElement | null;
+          if (field) shared[key] = field.value;
+        });
+      }
+
+      tabs.forEach((item) => item.classList.toggle('active', item === tab));
+      forms.forEach((form) => (form.hidden = form.dataset.form !== next));
+      activeType = next;
+
+      const nextForm = document.querySelector<HTMLFormElement>(`[data-form="${next}"]`);
+      if (nextForm) {
+        sharedKeys.forEach((key) => {
+          const field = nextForm.elements.namedItem(key) as HTMLInputElement | null;
+          if (field && shared[key]) field.value = shared[key];
+        });
+      }
+
+      rideDetails.setKey('serviceType', next);
+      syncLocationStore(next);
+      const metrics = metricsByForm[next];
+      setMapMetrics(metrics.distanceText, metrics.durationText);
+      void initMap().then(() => renderRouteForActiveType());
+    });
+  });
+
+  void initMap().then(() => renderRouteForActiveType());
+
+  document.getElementById('step1-next')?.addEventListener('click', () => {
+    const form = document.querySelector<HTMLFormElement>(`[data-form="${activeType}"]`);
+    if (!form) return;
+
+    const data = new FormData(form);
+    const raw: Record<string, unknown> = { serviceType: activeType };
+    data.forEach((value, key) => {
+      raw[key] = value;
+    });
+
+    ['persons', 'children', 'duration'].forEach((key) => {
+      if (raw[key] !== undefined && raw[key] !== '') raw[key] = Number(raw[key]);
+    });
+
+    const parsed = rideDetailsSchema.safeParse(raw);
+    const banner = form.querySelector<HTMLElement>('.error-banner');
+    if (!parsed.success) {
+      if (banner) {
+        banner.textContent = parsed.error.issues[0]?.message ?? 'Please complete required fields.';
+        banner.hidden = false;
+      }
+      return;
+    }
+
+    if (banner) banner.hidden = true;
+    syncLocationStore(activeType);
+    syncMetricStore(activeType);
+    Object.entries(parsed.data).forEach(([key, value]) => rideDetails.setKey(key as never, value as never));
+    goToStep(2);
+  });
+</script>
+
+<style>
+  .step-panel {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .tab {
+    background: var(--dark);
+    color: var(--muted);
+    border: 0;
+    border-right: 1px solid var(--border);
+    padding: 14px 20px;
+    cursor: pointer;
+  }
+  .tab:last-child {
+    border-right: 0;
+  }
+  .tab.active {
+    color: var(--gold);
+    border-bottom: 2px solid var(--gold);
+  }
+  .form-card {
+    background: var(--dark);
+    border: 1px solid var(--border);
+    padding: 28px;
+  }
+  .ride-layout {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .ride-map-side {
+    border: 1px solid var(--border);
+    background: var(--black);
+    min-height: 100%;
+    display: grid;
+    grid-template-rows: minmax(320px, 1fr) auto auto;
+  }
+  .ride-map {
+    min-height: 320px;
+  }
+  .ride-map-notice {
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 10px 12px;
+    min-height: 38px;
+  }
+  .ride-map-stats {
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ride-map-stats > div {
+    padding: 12px;
+  }
+  .ride-map-stats > div + div {
+    border-left: 1px solid var(--border);
+  }
+  .ride-map-stats p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .ride-map-stats strong {
+    display: block;
+    margin-top: 6px;
+    font-size: 24px;
+    line-height: 1.1;
+    color: var(--white);
+    font-weight: 500;
+  }
+  .form-card-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    margin-bottom: 16px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+    position: relative;
+  }
+  .field-label-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .field-mini-btn {
+    border: 0;
+    background: transparent;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    font-size: 10px;
+    cursor: pointer;
+    padding: 0;
+  }
+  .field input,
+  .field select {
+    background: var(--black);
+    border: 1px solid var(--border);
+    color: var(--white);
+    padding: 11px 14px;
+  }
+  .location-suggestions {
+    border: 1px solid var(--border);
+    background: #111;
+    margin-top: -2px;
+    position: relative;
+    z-index: 10;
+  }
+  .location-suggestions-list {
+    display: grid;
+  }
+  .location-suggestion {
+    width: 100%;
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    background: transparent;
+    color: var(--white);
+    text-align: left;
+    padding: 12px 14px;
+    cursor: pointer;
+    display: grid;
+    gap: 3px;
+  }
+  .location-suggestion:first-child {
+    border-top: 0;
+  }
+  .location-suggestion:hover,
+  .location-suggestion.active {
+    background: rgba(201, 161, 74, 0.12);
+  }
+  .location-suggestion-title {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .location-suggestion-subtitle {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .error-banner {
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: rgba(220, 60, 60, 0.1);
+    border: 1px solid rgba(220, 60, 60, 0.3);
+    color: #e06767;
+  }
+  .step-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-next {
+    background: var(--gold);
+    color: var(--black);
+    border: 0;
+    padding: 13px 28px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  @media (max-width: 1024px) {
+    .ride-layout {
+      grid-template-columns: 1fr;
+    }
+    .ride-map {
+      min-height: 280px;
+    }
+  }
+</style>

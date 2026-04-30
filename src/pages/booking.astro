@@ -1,0 +1,14 @@
+---
+import Layout from '~/layouts/Layout.astro';
+import BookingWizard from '~/components/booking/BookingWizard.astro';
+
+const metadata = {
+  title: 'Booking | Luxe Motion VIP',
+  description: 'Reserve your luxury chauffeur ride with Luxe Motion VIP.',
+  ignoreTitleTemplate: true,
+};
+---
+
+<Layout metadata={metadata}>
+  <BookingWizard />
+</Layout>

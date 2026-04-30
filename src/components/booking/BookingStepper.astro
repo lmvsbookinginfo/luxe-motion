@@ -1,0 +1,119 @@
+<div class="stepper" id="booking-stepper">
+  <div class="step" data-step="1">
+    <div class="step-circle">1</div>
+    <div class="step-label">Ride Details</div>
+  </div>
+  <div class="step-line" data-line="1-2"></div>
+  <div class="step" data-step="2">
+    <div class="step-circle">2</div>
+    <div class="step-label">Choose Vehicle</div>
+  </div>
+  <div class="step-line" data-line="2-3"></div>
+  <div class="step" data-step="3">
+    <div class="step-circle">3</div>
+    <div class="step-label">Contact</div>
+  </div>
+  <div class="step-line" data-line="3-4"></div>
+  <div class="step" data-step="4">
+    <div class="step-circle">4</div>
+    <div class="step-label">Confirmation</div>
+  </div>
+</div>
+
+<script>
+  import { currentStep } from './bookingStore';
+
+  function paint(step: number) {
+    document.querySelectorAll<HTMLElement>('#booking-stepper .step').forEach((el) => {
+      const s = Number(el.dataset.step);
+      const circle = el.querySelector<HTMLElement>('.step-circle');
+      const label = el.querySelector<HTMLElement>('.step-label');
+      if (!circle || !label) return;
+
+      circle.classList.remove('done', 'active');
+      label.classList.remove('active');
+
+      if (s < step) {
+        circle.classList.add('done');
+        circle.textContent = '✓';
+      } else if (s === step) {
+        circle.classList.add('active');
+        circle.textContent = String(s);
+        label.classList.add('active');
+      } else {
+        circle.textContent = String(s);
+      }
+    });
+    document.querySelectorAll<HTMLElement>('#booking-stepper .step-line').forEach((el) => {
+      const [from] = (el.dataset.line || '').split('-').map(Number);
+      el.classList.toggle('done', step > from);
+    });
+  }
+
+  paint(currentStep.get());
+  currentStep.subscribe(paint);
+</script>
+
+<style>
+  .stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px 28px;
+    gap: 0;
+  }
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .step-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    min-width: 60px;
+    max-width: 180px;
+    margin-bottom: 24px;
+    transition: background 0.3s;
+  }
+  .step-line.done {
+    background: var(--gold);
+  }
+  .step-circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--dark);
+    transition: all 0.3s;
+  }
+  .step-circle.done {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--black);
+  }
+  .step-circle.active {
+    background: var(--black);
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    font-weight: 600;
+    transform: scale(1.05);
+  }
+  .step-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    transition: color 0.3s;
+  }
+  .step-label.active {
+    color: var(--gold);
+  }
+</style>

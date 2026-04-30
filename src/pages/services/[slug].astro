@@ -1,0 +1,30 @@
+---
+import ServiceDetailPage from '~/components/services/ServiceDetailPage.astro';
+import Layout from '~/layouts/Layout.astro';
+import { serviceDetails, serviceDetailsBySlug } from '~/data/service-details';
+
+export function getStaticPaths() {
+  return serviceDetails.map((service) => ({
+    params: { slug: service.slug },
+    props: { service },
+  }));
+}
+
+const serviceFromProps = Astro.props.service;
+const serviceFromSlug = serviceDetailsBySlug[Astro.params.slug ?? ''];
+const service = serviceFromProps ?? serviceFromSlug;
+
+if (!service) {
+  return Astro.redirect('/services');
+}
+
+const metadata = {
+  title: `${service.label} | Luxe Motion VIP`,
+  description: service.summary,
+  ignoreTitleTemplate: true,
+};
+---
+
+<Layout metadata={metadata}>
+  <ServiceDetailPage service={service} />
+</Layout>

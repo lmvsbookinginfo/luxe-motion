@@ -1,0 +1,125 @@
+<section class="step-panel" data-panel="4">
+  <div class="confirm-card">
+    <h1 class="confirm-title">Booking Confirmed</h1>
+    <p class="confirm-sub">A confirmation email has been sent with your ride details.</p>
+
+    <div class="ref-block">
+      <div class="ref-label">Booking Reference</div>
+      <div class="ref-value" id="booking-ref">—</div>
+    </div>
+
+    <div class="recap">
+      <div class="recap-row"><span>Vehicle</span><span id="c-vehicle">—</span></div>
+      <div class="recap-row"><span>Pickup</span><span id="c-pickup">—</span></div>
+      <div class="recap-row" id="c-dropoff-row"><span>Drop-off</span><span id="c-dropoff">—</span></div>
+      <div class="recap-row"><span>Date / Time</span><span id="c-datetime">—</span></div>
+      <div class="recap-row"><span>Contact</span><span id="c-contact">—</span></div>
+      <div class="recap-row total"><span>Total Paid</span><span id="c-total">—</span></div>
+    </div>
+
+    <div class="confirm-actions"><button class="btn-reset" id="book-another">Book Another Ride</button></div>
+  </div>
+</section>
+
+<script>
+  import { currentStep, rideDetails, selectedVehicle, contactDetails, bookingRef, resetBooking } from './bookingStore';
+
+  function paint() {
+    if (currentStep.get() !== 4) return;
+
+    const details = rideDetails.get();
+    const vehicle = selectedVehicle.get();
+    const contact = contactDetails.get();
+
+    const ref = document.getElementById('booking-ref');
+    const vehicleEl = document.getElementById('c-vehicle');
+    const pickup = document.getElementById('c-pickup');
+    const dropoff = document.getElementById('c-dropoff');
+    const dropoffRow = document.getElementById('c-dropoff-row');
+    const datetime = document.getElementById('c-datetime');
+    const contactEl = document.getElementById('c-contact');
+    const totalEl = document.getElementById('c-total');
+
+    if (ref) ref.textContent = bookingRef.get() ?? '—';
+    if (vehicleEl) vehicleEl.textContent = vehicle?.name ?? '—';
+    if (pickup) pickup.textContent = details.pickupLocation ?? details.route ?? '—';
+    if (dropoff) dropoff.textContent = details.dropoffLocation ?? '—';
+    if (dropoffRow) dropoffRow.hidden = !details.dropoffLocation;
+    if (datetime)
+      datetime.textContent =
+        details.pickupDate && details.pickupTime ? `${details.pickupDate} · ${details.pickupTime}` : '—';
+    if (contactEl)
+      contactEl.textContent = contact.firstName
+        ? `${contact.firstName} ${contact.lastName ?? ''} · ${contact.email ?? ''}`
+        : '—';
+
+    if (totalEl && vehicle) totalEl.textContent = `$${vehicle.pricing.total.toFixed(2)}`;
+  }
+
+  currentStep.subscribe(paint);
+  document.getElementById('book-another')?.addEventListener('click', () => resetBooking());
+</script>
+
+<style>
+  .step-panel {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .confirm-card {
+    background: var(--dark);
+    border: 1px solid var(--border);
+    padding: 40px;
+    text-align: center;
+  }
+  .confirm-title {
+    font-family: var(--font-display);
+    font-size: 36px;
+    margin-bottom: 8px;
+  }
+  .confirm-sub {
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+  .ref-block {
+    background: var(--black);
+    border: 1px dashed var(--gold);
+    padding: 18px;
+    margin-bottom: 24px;
+  }
+  .ref-value {
+    font-family: 'Courier New', monospace;
+    color: var(--gold);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .recap {
+    text-align: left;
+    background: var(--black);
+    border: 1px solid var(--border);
+    padding: 8px 20px;
+    margin-bottom: 20px;
+  }
+  .recap-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    gap: 14px;
+  }
+  .recap-row:last-child {
+    border-bottom: 0;
+  }
+  .recap-row.total span:last-child {
+    color: var(--gold);
+    font-family: var(--font-display);
+    font-size: 22px;
+  }
+  .btn-reset {
+    background: transparent;
+    color: var(--light);
+    border: 1px solid var(--border);
+    padding: 13px 32px;
+    cursor: pointer;
+  }
+</style>

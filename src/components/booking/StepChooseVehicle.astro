@@ -1,0 +1,367 @@
+---
+import { Image } from 'astro:assets';
+import { bookingVehicles } from '~/data/fleet';
+import { APP } from '~/config/app';
+import { getVehiclePricingConfig } from '~/data/vehiclePricing';
+---
+
+<section class="step-panel" data-panel="2">
+  <div class="step2-grid">
+    <aside class="summary-sidebar">
+      <div class="sidebar-title">Summary</div>
+      <div class="summary-row"><span>Service</span><span data-summary="service">—</span></div>
+      <div class="summary-row"><span>Pickup</span><span data-summary="pickup">—</span></div>
+      <div class="summary-row" data-row="dropoff"><span>Drop-off</span><span data-summary="dropoff">—</span></div>
+      <div class="summary-row" data-row="distance">
+        <span>Total Distance</span><span data-summary="distance">—</span>
+      </div>
+      <div class="summary-row" data-row="duration"><span>Total Time</span><span data-summary="duration">—</span></div>
+      <div class="summary-row"><span>Date / Time</span><span data-summary="datetime">—</span></div>
+      <div class="summary-divider"></div>
+      <div class="summary-row"><span>Vehicle</span><span data-summary="vehicle">Not selected</span></div>
+      <div class="summary-divider"></div>
+      <div class="summary-row"><span>Base fare</span><span data-summary="p-base">$0.00</span></div>
+      <div class="summary-row" data-row="extra-miles" hidden>
+        <span>Extra miles</span><span data-summary="p-extra">$0.00</span>
+      </div>
+      <div class="summary-row" data-row="night-charge" hidden>
+        <span>Night charge</span><span data-summary="p-night">$0.00</span>
+      </div>
+      <div class="summary-row"><span>Tax</span><span data-summary="p-tax">$0.00</span></div>
+      <div class="summary-row"><span>Total</span><span data-summary="p-total">$0.00</span></div>
+      <div class="summary-divider"></div>
+      <p class="summary-note">{APP.messaging.airportPickupNote}</p>
+    </aside>
+
+    <main class="vehicles-main">
+      <div class="filter-bar">
+        <div class="filter-grid">
+          <div class="filter-field">
+            <label>Passengers</label><input type="number" id="f-passengers" min="1" value="1" />
+          </div>
+          <div class="filter-field">
+            <label>Suitcases</label><input type="number" id="f-suitcases" min="0" value="0" />
+          </div>
+          <div class="filter-field">
+            <label>Type</label>
+            <select id="f-type">
+              <option value="">All vehicles</option>
+              <option value="Sedan">Sedan</option>
+              <option value="SUV">SUV</option>
+              <option value="Limousine">Limousine</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="vehicles-list" id="vehicles-list">
+        {
+          bookingVehicles.map((vehicle) => (
+            <article
+              class="vehicle-card"
+              data-id={vehicle.id}
+              data-pax={vehicle.maxPassengers}
+              data-bags={vehicle.maxSuitcases}
+              data-type={vehicle.type}
+              data-name={vehicle.name}
+            >
+              <Image src={vehicle.image} alt={vehicle.name} widths={[240, 480]} sizes="240px" class="vehicle-img" />
+              <div class="vehicle-info">
+                <div class="vehicle-name">{vehicle.name}</div>
+                <div class="vehicle-desc">{vehicle.description}</div>
+              </div>
+              <div class="vehicle-price-col">
+                <div class="vehicle-price" data-vehicle-price>
+                  ${getVehiclePricingConfig(vehicle.id).distance.baseFare.toFixed(2)}
+                </div>
+                <button class="btn-select" type="button">
+                  Select
+                </button>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+      <div class="empty-state" id="empty-state" hidden>No vehicles match your filters.</div>
+    </main>
+  </div>
+
+  <div class="step-actions-row">
+    <button class="btn-back" id="step2-back">← Ride Details</button>
+    <button class="btn-next" id="step2-next" disabled>Contact Details →</button>
+  </div>
+</section>
+
+<script>
+  import { goToStep, rideDetails, selectedVehicle } from './bookingStore';
+  import { calculateVehiclePricing, formatCurrency } from './pricing';
+  import { bookingVehicles } from '~/data/fleet';
+
+  const cards = document.querySelectorAll<HTMLElement>('[data-panel="2"] .vehicle-card');
+  const passengersField = document.getElementById('f-passengers') as HTMLInputElement | null;
+  const bagsField = document.getElementById('f-suitcases') as HTMLInputElement | null;
+  const typeField = document.getElementById('f-type') as HTMLSelectElement | null;
+  const emptyState = document.getElementById('empty-state');
+  const nextButton = document.getElementById('step2-next') as HTMLButtonElement | null;
+  const backButton = document.getElementById('step2-back');
+
+  const getSummary = (key: string) => document.querySelector<HTMLElement>(`[data-summary="${key}"]`);
+  const getSummaryRow = (key: string) => document.querySelector<HTMLElement>(`[data-row="${key}"]`);
+  const getVehicleById = (vehicleId: string) => bookingVehicles.find((vehicle) => vehicle.id === vehicleId) ?? null;
+
+  function paintPricingSummary() {
+    const selected = selectedVehicle.get();
+
+    if (!selected) {
+      getSummary('vehicle')!.textContent = 'Not selected';
+      getSummary('p-base')!.textContent = '$0.00';
+      getSummary('p-extra')!.textContent = '$0.00';
+      getSummary('p-night')!.textContent = '$0.00';
+      getSummary('p-tax')!.textContent = '$0.00';
+      getSummary('p-total')!.textContent = '$0.00';
+      if (getSummaryRow('extra-miles')) getSummaryRow('extra-miles')!.hidden = true;
+      if (getSummaryRow('night-charge')) getSummaryRow('night-charge')!.hidden = true;
+      return;
+    }
+
+    getSummary('vehicle')!.textContent = selected.name;
+    getSummary('p-base')!.textContent = formatCurrency(selected.pricing.baseFare);
+    getSummary('p-extra')!.textContent = formatCurrency(selected.pricing.extraMileageCharge);
+    getSummary('p-night')!.textContent = formatCurrency(selected.pricing.nightSurcharge);
+    getSummary('p-tax')!.textContent = formatCurrency(selected.pricing.tax);
+    getSummary('p-total')!.textContent = formatCurrency(selected.pricing.total);
+
+    if (getSummaryRow('extra-miles')) getSummaryRow('extra-miles')!.hidden = selected.pricing.extraMileageCharge <= 0;
+    if (getSummaryRow('night-charge')) getSummaryRow('night-charge')!.hidden = selected.pricing.nightSurcharge <= 0;
+  }
+
+  function syncCardPricing() {
+    const details = rideDetails.get();
+
+    cards.forEach((card) => {
+      const vehicleId = card.dataset.id ?? '';
+      const priceEl = card.querySelector<HTMLElement>('[data-vehicle-price]');
+      if (!vehicleId || !priceEl) return;
+      const pricing = calculateVehiclePricing(vehicleId, details);
+      priceEl.textContent = formatCurrency(pricing.total);
+    });
+
+    const selected = selectedVehicle.get();
+    if (!selected) {
+      paintPricingSummary();
+      return;
+    }
+
+    const vehicle = getVehicleById(selected.id);
+    if (!vehicle) return;
+
+    selectedVehicle.set({
+      id: vehicle.id,
+      name: vehicle.name,
+      pricing: calculateVehiclePricing(vehicle.id, details),
+    });
+    paintPricingSummary();
+  }
+
+  function paintSummary() {
+    const details = rideDetails.get();
+    const serviceLabels: Record<string, string> = { distance: 'Distance', hourly: 'Hourly', flat_rate: 'Flat Rate' };
+
+    getSummary('service')!.textContent = serviceLabels[details.serviceType ?? ''] ?? '—';
+    getSummary('pickup')!.textContent = details.pickupLocation ?? '—';
+    getSummary('dropoff')!.textContent = details.dropoffLocation ?? '—';
+    getSummary('distance')!.textContent = details.distanceText ?? '—';
+    getSummary('duration')!.textContent = details.durationText ?? '—';
+    getSummary('datetime')!.textContent =
+      details.pickupDate && details.pickupTime ? `${details.pickupDate} · ${details.pickupTime}` : '—';
+
+    const dropoffRow = document.querySelector<HTMLElement>('[data-row="dropoff"]');
+    const distanceRow = document.querySelector<HTMLElement>('[data-row="distance"]');
+    const durationRow = document.querySelector<HTMLElement>('[data-row="duration"]');
+    if (dropoffRow) dropoffRow.hidden = details.serviceType === 'flat_rate';
+    if (distanceRow) distanceRow.hidden = !details.distanceText;
+    if (durationRow) durationRow.hidden = !details.durationText;
+
+    if (details.persons && passengersField) passengersField.value = String(details.persons);
+    paintPricingSummary();
+  }
+
+  function applyFilter() {
+    const pax = Number(passengersField?.value ?? '1') || 1;
+    const bags = Number(bagsField?.value ?? '0') || 0;
+    const type = typeField?.value ?? '';
+    let visibleCount = 0;
+
+    cards.forEach((card) => {
+      const visible =
+        Number(card.dataset.pax) >= pax && Number(card.dataset.bags) >= bags && (!type || card.dataset.type === type);
+      card.hidden = !visible;
+      if (visible) visibleCount += 1;
+    });
+    if (emptyState) emptyState.hidden = visibleCount > 0;
+  }
+
+  function selectCard(card: HTMLElement) {
+    cards.forEach((item) => item.classList.toggle('selected', item === card));
+
+    const details = rideDetails.get();
+    const selected = {
+      id: card.dataset.id ?? '',
+      name: card.dataset.name ?? '',
+      pricing: calculateVehiclePricing(card.dataset.id ?? '', details),
+    };
+    selectedVehicle.set(selected);
+    paintPricingSummary();
+
+    if (nextButton) nextButton.disabled = false;
+  }
+
+  cards.forEach((card) => card.addEventListener('click', () => selectCard(card)));
+  [passengersField, bagsField, typeField].forEach((el) => el?.addEventListener('input', applyFilter));
+  backButton?.addEventListener('click', () => goToStep(1));
+  nextButton?.addEventListener('click', () => {
+    if (selectedVehicle.get()) goToStep(3);
+  });
+
+  rideDetails.subscribe(paintSummary);
+  rideDetails.subscribe(syncCardPricing);
+  selectedVehicle.subscribe(() => {
+    const selected = selectedVehicle.get();
+    cards.forEach((card) => card.classList.toggle('selected', card.dataset.id === selected?.id));
+    if (nextButton) nextButton.disabled = !selected;
+    paintPricingSummary();
+  });
+  paintSummary();
+  syncCardPricing();
+  applyFilter();
+</script>
+
+<style>
+  .step-panel {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .step2-grid {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 24px;
+  }
+  .summary-sidebar,
+  .filter-bar,
+  .vehicle-card {
+    background: var(--dark);
+    border: 1px solid var(--border);
+  }
+  .summary-sidebar {
+    padding: 18px;
+  }
+  .sidebar-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    margin-bottom: 16px;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    color: var(--light);
+    font-size: 13px;
+  }
+  .summary-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 14px 0;
+  }
+  .summary-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .filter-bar {
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .filter-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+  .filter-field input,
+  .filter-field select {
+    width: 100%;
+    background: var(--black);
+    border: 1px solid var(--border);
+    color: var(--white);
+    padding: 10px;
+  }
+  .vehicles-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .vehicle-card {
+    display: grid;
+    grid-template-columns: 180px 1fr auto;
+    cursor: pointer;
+  }
+  .vehicle-card.selected {
+    border-color: var(--gold);
+  }
+  .vehicle-img {
+    width: 180px;
+    height: 120px;
+    object-fit: cover;
+  }
+  .vehicle-info {
+    padding: 14px;
+  }
+  .vehicle-name {
+    font-family: var(--font-display);
+    font-size: 20px;
+  }
+  .vehicle-desc {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 4px;
+  }
+  .vehicle-price-col {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .vehicle-price {
+    font-family: var(--font-display);
+    font-size: 22px;
+  }
+  .btn-select,
+  .btn-next {
+    background: var(--gold);
+    border: 0;
+    color: var(--black);
+    padding: 10px 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .empty-state {
+    color: var(--muted);
+    padding: 24px;
+    text-align: center;
+  }
+  .step-actions-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+  }
+  .btn-back {
+    background: transparent;
+    color: var(--light);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    cursor: pointer;
+  }
+</style>

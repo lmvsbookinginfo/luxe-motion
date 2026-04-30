@@ -1,0 +1,56 @@
+---
+import BookingStepper from './BookingStepper.astro';
+import StepRideDetails from './StepRideDetails.astro';
+import StepChooseVehicle from './StepChooseVehicle.astro';
+import StepContactDetails from './StepContactDetails.astro';
+import StepConfirmation from './StepConfirmation.astro';
+---
+
+<div class="booking-wizard">
+  <BookingStepper />
+
+  <div class="wizard-body">
+    <div data-step-container="1"><StepRideDetails /></div>
+    <div data-step-container="2" hidden><StepChooseVehicle /></div>
+    <div data-step-container="3" hidden><StepContactDetails /></div>
+    <div data-step-container="4" hidden><StepConfirmation /></div>
+  </div>
+</div>
+
+<script>
+  import { currentStep } from './bookingStore';
+
+  function showStep(step: number) {
+    document.querySelectorAll<HTMLElement>('[data-step-container]').forEach((el) => {
+      el.hidden = Number(el.dataset.stepContainer) !== step;
+    });
+  }
+
+  showStep(currentStep.get());
+  currentStep.subscribe(showStep);
+</script>
+
+<style>
+  .booking-wizard {
+    --black: #0a0a0a;
+    --dark: #111111;
+    --border: #2a2a2a;
+    --mid: #333333;
+    --muted: #888888;
+    --light: #cccccc;
+    --white: #f5f4f0;
+    --gold: #c9a84c;
+    --gold-lt: #e2c97e;
+    --font-display: 'Cormorant Garamond', 'Times New Roman', serif;
+    --font-body: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+
+    font-family: var(--font-body);
+    background: var(--black);
+    color: var(--white);
+    padding-bottom: 60px;
+  }
+
+  .wizard-body {
+    padding-top: 8px;
+  }
+</style>

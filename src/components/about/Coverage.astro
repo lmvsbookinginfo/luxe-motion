@@ -1,0 +1,325 @@
+---
+// import { coverageAreas } from '~/data/about';
+---
+
+<!-- <section class="section">
+  <div class="container split">
+    <div data-reveal class="placeholder big">Puget Sound Coverage Map</div>
+    <div data-reveal>
+      <p class="label">Where We Operate</p>
+      <h2>Greater Seattle & <span>Puget Sound</span></h2>
+      <p class="lead">Full-area coverage for airport transfers, executive travel, events, and custom routes.</p>
+      <div class="grid two coverage-list">
+        {coverageAreas.map((city) => <article class="card">{city}</article>)}
+      </div>
+    </div>
+  </div>
+</section> --><!-- <style>
+  .coverage-list .card {
+    padding: 0.9rem 1rem;
+    font-family: var(--body);
+    color: var(--white);
+    font-size: 0.84rem;
+  }
+</style> -->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Outfit:wght@300;400;500;600;700&display=swap');
+
+  :global(body) {
+    background: #0a0a0a;
+  }
+
+  .luxe-home {
+    --gold: #d4af37;
+    --gold-light: #f5e6a3;
+    --gold-dark: #c9a227;
+    --gold-muted: rgba(212, 175, 55, 0.12);
+    --gold-gradient: linear-gradient(135deg, #c9a227 0%, #f5e6a3 100%);
+    --black: #0a0a0a;
+    --black-light: #111;
+    --black-card: #171717;
+    --black-muted: #1e1e1e;
+    --white: #f5f2ed;
+    --white-off: #e8e4dc;
+    --gray: #7a7a7a;
+    --gray-light: #a0a0a0;
+    --gray-dark: #4a4a4a;
+    --heading: 'Cormorant Garamond', serif;
+    --body: 'Outfit', sans-serif;
+    background: var(--black);
+    color: var(--white);
+    overflow-x: hidden;
+  }
+
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+  .section {
+    padding: 6rem 0;
+    background: var(--black-light);
+  }
+  .section-dark {
+    background: var(--black);
+  }
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3.5rem;
+    align-items: center;
+  }
+  .grid {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .grid.four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .grid.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .grid.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .section-header.center {
+    text-align: center;
+    margin-bottom: 3.5rem;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--heading);
+    font-weight: 400;
+  }
+  h1 {
+    font-size: clamp(2.2rem, 7vw, 3.8rem);
+    line-height: 1.05;
+    margin: 0.8rem 0 1.2rem;
+  }
+  h2 {
+    font-size: clamp(1.9rem, 4.6vw, 2.8rem);
+    margin: 0.8rem 0 1rem;
+    line-height: 1.1;
+  }
+  h3 {
+    font-size: 1.25rem;
+    margin: 0.2rem 0 0.8rem;
+  }
+  h1 span,
+  h2 span {
+    color: var(--gold);
+    font-style: italic;
+  }
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--gold);
+    text-transform: uppercase;
+    font: 600 0.72rem/1 var(--body);
+    letter-spacing: 0.24em;
+    margin-bottom: 0.5rem;
+  }
+  .label::before {
+    content: '';
+    width: 2rem;
+    height: 1px;
+    background: var(--gold);
+    display: inline-block;
+  }
+  .lead {
+    color: var(--gray-light);
+    font: 400 0.98rem/1.8 var(--body);
+    max-width: 48ch;
+  }
+  .centered {
+    justify-content: center;
+  }
+
+  .card {
+    background: var(--black);
+    border: 1px solid var(--black-muted);
+    padding: 1.6rem;
+  }
+  .card p {
+    color: var(--gray);
+    font-family: var(--body);
+    line-height: 1.7;
+  }
+  .placeholder {
+    border: 1px solid var(--black-muted);
+    background: linear-gradient(135deg, var(--black-card) 0%, var(--black-muted) 100%);
+    color: var(--gray-dark);
+    display: grid;
+    place-items: center;
+    min-height: 280px;
+    font: 500 0.8rem/1 var(--body);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .placeholder.big {
+    min-height: 500px;
+  }
+  .placeholder.small {
+    min-height: 220px;
+  }
+
+  .pillars {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.2rem;
+  }
+  .pillars div {
+    border-left: 2px solid color-mix(in srgb, var(--gold) 40%, transparent);
+    padding-left: 0.9rem;
+  }
+  .pillars strong {
+    color: var(--white);
+    font-family: var(--heading);
+    font-size: 1.1rem;
+    display: block;
+  }
+  .pillars span {
+    color: var(--gray);
+    font-family: var(--body);
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+
+  .form {
+    background: var(--black-card);
+  }
+  .form label {
+    color: var(--gray-light);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font: 500 0.68rem/1 var(--body);
+    display: grid;
+    gap: 0.45rem;
+  }
+  .form input,
+  .form select,
+  .form textarea {
+    background: var(--black-light);
+    border: 1px solid var(--black-muted);
+    color: var(--white);
+    padding: 0.72rem 0.9rem;
+    font: 400 0.85rem/1.4 var(--body);
+    outline: none;
+  }
+  .form input:focus,
+  .form select:focus,
+  .form textarea:focus {
+    border-color: var(--gold);
+  }
+  .form textarea {
+    min-height: 5.5rem;
+    resize: vertical;
+    margin-top: 1rem;
+  }
+
+  .page-hero {
+    position: relative;
+    padding: 120px 0 100px;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--black) 0%, #15140f 50%, var(--black) 100%);
+    border-bottom: 1px solid var(--black-muted);
+  }
+  .page-hero::after {
+    content: 'About';
+    position: absolute;
+    right: -40px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--heading);
+    font-size: 16rem;
+    color: var(--gold);
+    opacity: 0.04;
+    font-style: italic;
+    pointer-events: none;
+  }
+  .hero-inner {
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .timeline {
+    display: grid;
+    gap: 1rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  .timeline-item {
+    border: 1px solid var(--black-muted);
+    background: var(--black);
+    padding: 1.2rem 1.4rem;
+  }
+  .year {
+    color: var(--gold);
+    font-family: var(--heading);
+    font-style: italic;
+    font-size: 2rem;
+    line-height: 1;
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+  .role {
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font: 600 0.66rem/1 var(--body);
+    margin: 1rem 0 0.4rem;
+  }
+  .award-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+  .award-row strong {
+    color: var(--gold);
+    font: 500 1.15rem/1 var(--heading);
+    white-space: nowrap;
+  }
+  .coverage-list .card {
+    padding: 0.9rem 1rem;
+    font-family: var(--body);
+    color: var(--white);
+    font-size: 0.84rem;
+  }
+
+  [data-reveal] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.8s ease,
+      transform 0.8s ease;
+  }
+  [data-reveal].in {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 1100px) {
+    .grid.four {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .split {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .grid.two,
+    .grid.three,
+    .grid.four {
+      grid-template-columns: 1fr;
+    }
+    .section {
+      padding: 4rem 0;
+    }
+  }
+</style>
