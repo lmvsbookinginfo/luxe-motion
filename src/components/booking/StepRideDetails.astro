@@ -229,6 +229,15 @@ import '~/styles/flatpickr-luxe.css';
 
   const LOCATION_PERMISSION_HELP =
     'Location access is blocked. Click the location or lock icon near your browser address bar, allow location access for this site, refresh the page, and then click Use my location again.';
+  const SEATTLE_SERVICE_AREA_MESSAGE =
+    'We currently provide service only for pickup and drop-off locations within Seattle, Washington, USA.';
+  const SEATTLE_SERVICE_AREA_BOUNDS = {
+    north: 47.734145,
+    south: 47.481002,
+    east: -122.224433,
+    west: -122.459696,
+  };
+  const SEATTLE_MAP_CENTER = { lat: 47.6062, lng: -122.3321 };
 
   const CURRENT_LOCATION_FALLBACK = 'Your location';
 
@@ -270,6 +279,27 @@ import '~/styles/flatpickr-luxe.css';
 
     const friendlyLabel = [locality, region, country].filter(Boolean).join(', ');
     return friendlyLabel || areaResult.formatted_address || CURRENT_LOCATION_FALLBACK;
+  };
+
+  const isWithinSeattleServiceArea = (location: Coordinates) =>
+    location.lat >= SEATTLE_SERVICE_AREA_BOUNDS.south &&
+    location.lat <= SEATTLE_SERVICE_AREA_BOUNDS.north &&
+    location.lng >= SEATTLE_SERVICE_AREA_BOUNDS.west &&
+    location.lng <= SEATTLE_SERVICE_AREA_BOUNDS.east;
+
+  const getFormErrorBanner = (formType: ServiceType) =>
+    getFormByType(formType)?.querySelector<HTMLElement>('.error-banner') ?? null;
+
+  const showFormError = (formType: ServiceType, message: string) => {
+    const banner = getFormErrorBanner(formType);
+    if (!banner) return;
+    banner.textContent = message;
+    banner.hidden = false;
+  };
+
+  const hideFormError = (formType: ServiceType) => {
+    const banner = getFormErrorBanner(formType);
+    if (banner) banner.hidden = true;
   };
 
   const getGeolocationPermissionState = async () => {
@@ -511,17 +541,35 @@ import '~/styles/flatpickr-luxe.css';
       await place.fetchFields({ fields: ['displayName', 'formattedAddress', 'location'] });
       const loc = place.location;
       if (!loc) return;
+      const location = { lat: loc.lat(), lng: loc.lng() };
+
+      if (!isWithinSeattleServiceArea(location)) {
+        placeByForm[state.formType][state.field] = null;
+        state.sessionToken = null;
+        state.suggestions = [];
+        hideSuggestions(state);
+        showFormError(state.formType, SEATTLE_SERVICE_AREA_MESSAGE);
+
+        if (state.formType === activeType) {
+          syncLocationStore(state.formType);
+          clearLocationMetrics(state.formType);
+          setMapNotice(SEATTLE_SERVICE_AREA_MESSAGE);
+        }
+
+        return;
+      }
 
       const value = place.formattedAddress || place.displayName || prediction.text.text || input.value;
       input.value = value;
       placeByForm[state.formType][state.field] = {
         address: value,
-        location: { lat: loc.lat(), lng: loc.lng() },
+        location,
       };
 
       state.sessionToken = null;
       state.suggestions = [];
       hideSuggestions(state);
+      hideFormError(state.formType);
 
       if (state.formType === activeType) {
         syncLocationStore(state.formType);
@@ -557,6 +605,7 @@ import '~/styles/flatpickr-luxe.css';
         input: rawQuery,
         inputOffset,
         language: document.documentElement.lang || undefined,
+        locationRestriction: SEATTLE_SERVICE_AREA_BOUNDS,
         origin: bookingMap?.getCenter()?.toJSON(),
         sessionToken: ensureSessionToken(state) ?? undefined,
       });
@@ -599,6 +648,7 @@ import '~/styles/flatpickr-luxe.css';
       if (hadSelectedPlace) state.sessionToken = null;
       hideSuggestions(state);
       clearLocationMetrics(formType);
+      hideFormError(formType);
 
       if (state.debounceTimer) window.clearTimeout(state.debounceTimer);
       state.debounceTimer = window.setTimeout(() => {
@@ -658,6 +708,12 @@ import '~/styles/flatpickr-luxe.css';
     try {
       const position = await requestCurrentPosition();
       const coords = { lat: position.coords.latitude, lng: position.coords.longitude };
+      if (!isWithinSeattleServiceArea(coords)) {
+        showFormError(formType, SEATTLE_SERVICE_AREA_MESSAGE);
+        setMapNotice(SEATTLE_SERVICE_AREA_MESSAGE);
+        return;
+      }
+
       const form = getFormByType(formType);
       const pickupInput = form?.querySelector<HTMLInputElement>('input[name="pickupLocation"]');
       if (!pickupInput) return;
@@ -673,6 +729,7 @@ import '~/styles/flatpickr-luxe.css';
           hideSuggestions(state);
         }
         placeByForm[formType].pickup = { address, location: coords };
+        hideFormError(formType);
         if (formType === activeType) {
           syncLocationStore(formType);
           centerMapOn(coords, 13);
@@ -688,6 +745,7 @@ import '~/styles/flatpickr-luxe.css';
           hideSuggestions(state);
         }
         placeByForm[formType].pickup = { address: pickupInput.value, location: coords };
+        hideFormError(formType);
         if (formType === activeType) {
           syncLocationStore(formType);
           centerMapOn(coords, 13);
@@ -720,7 +778,7 @@ import '~/styles/flatpickr-luxe.css';
         googleApi = await loadGoogleMaps();
         const googleMaps = googleApi as typeof google;
         bookingMap = new googleMaps.maps.Map(mapCanvas, {
-          center: { lat: 47.6062, lng: -122.3321 },
+          center: SEATTLE_MAP_CENTER,
           zoom: 10,
           mapTypeControl: true,
           zoomControl: true,
@@ -826,6 +884,41 @@ import '~/styles/flatpickr-luxe.css';
 
     const parsed = rideDetailsSchema.safeParse(raw);
     const banner = form.querySelector<HTMLElement>('.error-banner');
+    const pickupState = placeByForm[activeType].pickup;
+    const dropoffState = placeByForm[activeType].dropoff;
+
+    if ((activeType === 'distance' || activeType === 'hourly') && !pickupState) {
+      if (banner) {
+        banner.textContent = 'Please select a pickup location within Seattle, Washington, USA.';
+        banner.hidden = false;
+      }
+      return;
+    }
+
+    if (activeType === 'distance' && !dropoffState) {
+      if (banner) {
+        banner.textContent = 'Please select a drop-off location within Seattle, Washington, USA.';
+        banner.hidden = false;
+      }
+      return;
+    }
+
+    if (pickupState && !isWithinSeattleServiceArea(pickupState.location)) {
+      if (banner) {
+        banner.textContent = SEATTLE_SERVICE_AREA_MESSAGE;
+        banner.hidden = false;
+      }
+      return;
+    }
+
+    if (dropoffState && !isWithinSeattleServiceArea(dropoffState.location)) {
+      if (banner) {
+        banner.textContent = SEATTLE_SERVICE_AREA_MESSAGE;
+        banner.hidden = false;
+      }
+      return;
+    }
+
     if (!parsed.success) {
       if (banner) {
         banner.textContent = parsed.error.issues[0]?.message ?? 'Please complete required fields.';
